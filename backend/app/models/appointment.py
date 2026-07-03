@@ -1,7 +1,7 @@
 """Appointment ORM model."""
 
 import uuid
-from datetime import datetime, date
+from datetime import datetime, date as py_date
 from sqlalchemy import String, Date, DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
@@ -17,7 +17,7 @@ class Appointment(Base):
     patient_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("patients.id"), nullable=False, index=True
     )
-    date: Mapped[date] = mapped_column(Date, nullable=False)
+    date: Mapped[py_date] = mapped_column(Date, nullable=False)
     time_slot: Mapped[str] = mapped_column(String, nullable=False)  # "10:00"
     reason: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String, nullable=False, default="booked")

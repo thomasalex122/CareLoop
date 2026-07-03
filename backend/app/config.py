@@ -3,7 +3,7 @@ CareLoop — Configuration
 Reads all settings from .env via pydantic-settings.
 """
 
-from pydantic import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # Gemini
     gemini_api_key: str
     gemini_api_key_2: str = ""
-    gemini_model: str = "gemini-2.5-flash-lite-preview-06-17"
+    gemini_model: str = "gemini-2.5-flash"
 
     # JWT
     jwt_secret: str

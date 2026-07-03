@@ -12,8 +12,7 @@ from sqlalchemy import select
 
 from app.database import get_db
 from app.models.clinic_settings import ClinicSettings
-from app.auth.jwt import get_current_user_id, decode_token
-from app.routers.auth import pwd_context  # reuse pwd_context
+from app.auth.jwt import get_current_user_id
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 

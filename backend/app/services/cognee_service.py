@@ -32,7 +32,10 @@ def _get_cognee():
             # Cognee reads LLM_API_KEY from env; we set COGNEE_API_KEY for cloud auth
             os.environ.setdefault("COGNEE_API_KEY", settings.cognee_api_key)
             os.environ.setdefault("LLM_API_KEY", settings.gemini_api_key)
-            os.environ.setdefault("LLM_MODEL", "gemini/gemini-2.5-flash-lite-preview-06-17")
+            os.environ.setdefault("LLM_MODEL", "gemini/gemini-2.5-flash")
+            os.environ.setdefault("LLM_PROVIDER", "gemini")
+            os.environ.setdefault("EMBEDDING_PROVIDER", "gemini")
+            os.environ.setdefault("EMBEDDING_MODEL", "gemini/text-embedding-004")
             os.environ.setdefault("EMBEDDING_API_KEY", settings.gemini_api_key)
             _cognee = cognee
         except ImportError as e:

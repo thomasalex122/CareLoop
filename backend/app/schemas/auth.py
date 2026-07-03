@@ -1,5 +1,7 @@
 """Auth schemas."""
 
+import uuid
+
 from pydantic import BaseModel, EmailStr
 
 
@@ -14,7 +16,7 @@ class TokenResponse(BaseModel):
 
 
 class UserResponse(BaseModel):
-    id: str
+    id: uuid.UUID
     email: str
     name: str
     role: str
