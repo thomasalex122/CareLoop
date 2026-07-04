@@ -19,7 +19,7 @@ scheduler = AsyncIOScheduler()
 def start_scheduler(app):
     """Start background jobs. Called on FastAPI startup."""
 
-    @scheduler.scheduled_job(IntervalTrigger(minutes=5), id="check_followups")
+    @scheduler.scheduled_job(IntervalTrigger(seconds=10), id="check_followups")
     async def check_and_deliver_followups():
         """Every 5 minutes: find due messages and mark them delivered."""
         from app.database import AsyncSessionLocal

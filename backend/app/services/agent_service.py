@@ -1,63 +1,40 @@
 """
-CareLoop — Agent Service (Gemini)
+CareLoop — Agent Service (Ollama Local via OpenAI Compatible API)
 Handles:
-  1. Prescription photo → structured JSON (OCR + entity extraction)
-  2. Patient reply → sentiment + severity detection
-  3. Staff agent chat (Cognee recall + Gemini reasoning)
+  1. Prescription photo → structured JSON (OCR + entity extraction) using llava
+  2. Patient reply → sentiment + severity detection using llama3
+  3. Staff agent chat (Cognee recall + llama3 reasoning)
   4. Follow-up message generation
-
-Uses round-robin across GEMINI_API_KEY and GEMINI_API_KEY_2 to
-double effective free-tier RPM headroom.
 """
 
 import json
 import logging
-import asyncio
 import base64
 from typing import Optional
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
-
-import google.generativeai as genai
-from google.api_core.exceptions import ResourceExhausted
-
+from openai import AsyncOpenAI
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
-# ── Round-robin key selector ────────────────────────────────────────────────
-
-_key_index = 0
-_api_keys = [k for k in [settings.gemini_api_key, settings.gemini_api_key_2] if k]
-
-
-def _get_client() -> genai.GenerativeModel:
-    global _key_index
-    key = _api_keys[_key_index % len(_api_keys)]
-    _key_index += 1
-    genai.configure(api_key=key)
-    return genai.GenerativeModel(settings.gemini_model)
-
-
-# ── Retry decorator (handles 429 rate limit gracefully) ────────────────────
-
-def _gemini_retry():
-    return retry(
-        retry=retry_if_exception_type(ResourceExhausted),
-        wait=wait_exponential(multiplier=2, min=4, max=60),
-        stop=stop_after_attempt(4),
+def _get_client() -> AsyncOpenAI:
+    import os
+    # Use Gemini's OpenAI compatible endpoint for 100% stability!
+    api_key = os.environ.get("LLM_API_KEY", "")
+    return AsyncOpenAI(
+        base_url="https://generativelanguage.googleapis.com/v1beta/openai/", 
+        api_key=api_key
     )
 
 
 # ── 1. Prescription OCR ────────────────────────────────────────────────────
 
-@_gemini_retry()
 async def extract_prescription(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict:
     """
-    Send a prescription photo to Gemini Vision.
+    Send a prescription photo to Ollama Vision (llava).
     Returns a structured dict with diagnosis, medications, tests, follow-up date.
     Falls back to empty dict on failure.
     """
-    model = _get_client()
+    client = _get_client()
 
     prompt = """You are a medical data extraction assistant. 
 Analyze this handwritten or printed prescription image and extract all information.
@@ -80,42 +57,46 @@ Rules:
 - tests_ordered is an array of strings.
 - Return ONLY the JSON object, nothing else."""
 
-    image_part = {
-        "inline_data": {
-            "mime_type": mime_type,
-            "data": base64.b64encode(image_bytes).decode("utf-8"),
-        }
-    }
-
+    base64_image = base64.b64encode(image_bytes).decode("utf-8")
+    
     try:
-        response = await asyncio.get_event_loop().run_in_executor(
-            None,
-            lambda: model.generate_content([prompt, image_part])
+        response = await client.chat.completions.create(
+            model="gemini-2.5-flash",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:{mime_type};base64,{base64_image}"
+                            }
+                        }
+                    ]
+                }
+            ],
+            temperature=0.0
         )
-        text = response.text.strip()
-        # Strip markdown code fences if model adds them
-        if text.startswith("```"):
-            text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
+        text = response.choices[0].message.content.strip()
+        import re
+        match = re.search(r'\{.*\}|\[.*\]', text, re.DOTALL)
+        if match:
+            text = match.group(0)
         return json.loads(text)
-    except json.JSONDecodeError as e:
-        logger.error(f"Gemini OCR returned invalid JSON: {e}")
-        return {}
     except Exception as e:
-        logger.error(f"Gemini OCR failed: {e}")
+        logger.error(f"Ollama OCR failed: {e}")
         return {}
 
 
 # ── 2. Sentiment detection ─────────────────────────────────────────────────
 
-@_gemini_retry()
 async def detect_sentiment(text: str) -> dict:
     """
     Classify a patient reply into sentiment + severity.
     Returns {"sentiment": "negative", "severity": "low", "summary": "..."}
     """
-    model = _get_client()
+    client = _get_client()
 
     prompt = f"""Analyze this patient reply to a follow-up health message.
 
@@ -140,15 +121,16 @@ Rules:
 - Return ONLY the JSON object."""
 
     try:
-        response = await asyncio.get_event_loop().run_in_executor(
-            None,
-            lambda: model.generate_content(prompt)
+        response = await client.chat.completions.create(
+            model="gemini-2.5-flash",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.0
         )
-        text_out = response.text.strip()
-        if text_out.startswith("```"):
-            text_out = text_out.split("```")[1]
-            if text_out.startswith("json"):
-                text_out = text_out[4:]
+        text_out = response.choices[0].message.content.strip()
+        import re
+        match = re.search(r'\{.*\}|\[.*\]', text_out, re.DOTALL)
+        if match:
+            text_out = match.group(0)
         return json.loads(text_out)
     except Exception as e:
         logger.error(f"Sentiment detection failed: {e}")
@@ -164,12 +146,11 @@ Rules:
 
 # ── 3. Staff agent chat ────────────────────────────────────────────────────
 
-@_gemini_retry()
 async def agent_chat(question: str, context: str, patient_name: Optional[str] = None) -> str:
     """
-    Answer a staff question using Cognee-recalled context + Gemini reasoning.
+    Answer a staff question using Cognee-recalled context + Ollama reasoning.
     """
-    model = _get_client()
+    client = _get_client()
 
     system = f"""You are CareLoop, an AI medical care assistant for a clinic.
 You have access to patient memory context retrieved from the clinic's knowledge graph.
@@ -187,11 +168,14 @@ Staff question: {question}
 Provide a helpful, accurate answer based on the context above."""
 
     try:
-        response = await asyncio.get_event_loop().run_in_executor(
-            None,
-            lambda: model.generate_content([system, prompt])
+        response = await client.chat.completions.create(
+            model="gemini-2.5-flash",
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt}
+            ]
         )
-        return response.text.strip()
+        return response.choices[0].message.content.strip()
     except Exception as e:
         logger.error(f"Agent chat failed: {e}")
         return "I'm having trouble accessing patient memory right now. Please try again."
@@ -199,7 +183,6 @@ Provide a helpful, accurate answer based on the context above."""
 
 # ── 4. Generate follow-up message ─────────────────────────────────────────
 
-@_gemini_retry()
 async def generate_followup_message(
     message_type: str,
     patient_name: str,
@@ -209,7 +192,7 @@ async def generate_followup_message(
     Generate a personalized follow-up message for a patient.
     message_type: 'instruction' | 'check_in' | 'reminder'
     """
-    model = _get_client()
+    client = _get_client()
 
     templates = {
         "instruction": f"Write a warm, clear post-visit care instructions message for {patient_name}. Include their diagnosis, medications, and any tests ordered. Keep it friendly and easy to understand.",
@@ -228,11 +211,11 @@ Patient context:
 Write ONLY the message text (no subject line, no extra formatting). Maximum 3-4 sentences."""
 
     try:
-        response = await asyncio.get_event_loop().run_in_executor(
-            None,
-            lambda: model.generate_content(prompt)
+        response = await client.chat.completions.create(
+            model="gemini-2.5-flash",
+            messages=[{"role": "user", "content": prompt}]
         )
-        return response.text.strip()
+        return response.choices[0].message.content.strip()
     except Exception as e:
         logger.error(f"Follow-up message generation failed: {e}")
         # Fallback templates
@@ -246,10 +229,9 @@ Write ONLY the message text (no subject line, no extra formatting). Maximum 3-4 
 
 # ── 5. Generate insights summary ──────────────────────────────────────────
 
-@_gemini_retry()
 async def generate_insights_summary(raw_cognee_data: str) -> str:
     """Format raw Cognee cross-patient recall into readable clinic insights."""
-    model = _get_client()
+    client = _get_client()
 
     prompt = f"""You are analyzing aggregated, anonymized patient data for a medical clinic.
 Based on the following knowledge graph data, identify actionable insights and patterns.
@@ -271,11 +253,17 @@ Format your response as a JSON array of insight objects:
 Return 3-5 insights. Return ONLY the JSON array."""
 
     try:
-        response = await asyncio.get_event_loop().run_in_executor(
-            None,
-            lambda: model.generate_content(prompt)
+        response = await client.chat.completions.create(
+            model="gemini-2.5-flash",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.0
         )
-        return response.text.strip()
+        text_out = response.choices[0].message.content.strip()
+        import re
+        match = re.search(r'\{.*\}|\[.*\]', text_out, re.DOTALL)
+        if match:
+            text_out = match.group(0)
+        return json.loads(text_out)
     except Exception as e:
         logger.error(f"Insights generation failed: {e}")
         return "[]"

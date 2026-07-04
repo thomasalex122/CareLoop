@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api/patients", tags=["patients"])
 @router.get("", response_model=List[PatientSummary])
 async def list_patients(
     search: Optional[str] = None,
+    filter: Optional[str] = None,
     user_id: str = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
@@ -34,6 +35,11 @@ async def list_patients(
         query = query.where(
             Patient.name.ilike(f"%{search}%") | Patient.phone.ilike(f"%{search}%")
         )
+    if filter == "today":
+        from datetime import date
+        today = date.today()
+        query = query.join(Appointment).where(func.date(Appointment.date) == today).distinct()
+        
     result = await db.execute(query)
     return result.scalars().all()
 

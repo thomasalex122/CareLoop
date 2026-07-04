@@ -21,10 +21,10 @@ class Settings(BaseSettings):
     cognee_api_key: str
     cognee_base_url: str
 
-    # Gemini
-    gemini_api_key: str
-    gemini_api_key_2: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    # Ollama
+    ollama_host: str = "http://localhost:11434"
+    ollama_model: str = "llama3.2:latest"
+    ollama_vision_model: str = "llava"
 
     # JWT
     jwt_secret: str

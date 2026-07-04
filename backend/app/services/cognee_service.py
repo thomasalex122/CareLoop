@@ -27,16 +27,21 @@ def _get_cognee():
     global _cognee
     if _cognee is None:
         try:
-            import cognee
             import os
-            # Cognee reads LLM_API_KEY from env; we set COGNEE_API_KEY for cloud auth
-            os.environ.setdefault("COGNEE_API_KEY", settings.cognee_api_key)
-            os.environ.setdefault("LLM_API_KEY", settings.gemini_api_key)
-            os.environ.setdefault("LLM_MODEL", "gemini/gemini-2.5-flash")
-            os.environ.setdefault("LLM_PROVIDER", "gemini")
-            os.environ.setdefault("EMBEDDING_PROVIDER", "gemini")
-            os.environ.setdefault("EMBEDDING_MODEL", "gemini/text-embedding-004")
-            os.environ.setdefault("EMBEDDING_API_KEY", settings.gemini_api_key)
+            from dotenv import load_dotenv
+            load_dotenv("../.env", override=True)
+            
+            # CRITICAL FIX: The terminal might have cached the old Ollama URL!
+            if "LLM_API_BASE" in os.environ:
+                del os.environ["LLM_API_BASE"]
+            if "LLM_ENDPOINT" in os.environ:
+                del os.environ["LLM_ENDPOINT"]
+            if "EMBEDDING_API_BASE" in os.environ:
+                del os.environ["EMBEDDING_API_BASE"]
+            if "EMBEDDING_ENDPOINT" in os.environ:
+                del os.environ["EMBEDDING_ENDPOINT"]
+            
+            import cognee
             _cognee = cognee
         except ImportError as e:
             logger.error(f"cognee not installed: {e}")

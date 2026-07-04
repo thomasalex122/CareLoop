@@ -130,22 +130,7 @@ DIAGNOSES = [
 
 PATIENT_PROFILES = [
     ("Ramesh Naik", "M", 58), ("Priya Iyer", "F", 35), ("Suresh Kumar", "M", 45),
-    ("Anita Sharma", "F", 52), ("Vijay Patel", "M", 63), ("Meena Reddy", "F", 41),
-    ("Arjun Singh", "M", 29), ("Kavitha Nair", "F", 38), ("Ravi Krishnan", "M", 55),
-    ("Sunita Rao", "F", 47), ("Mohan Das", "M", 70), ("Lakshmi Menon", "F", 33),
-    ("Deepak Joshi", "M", 44), ("Rekha Gupta", "F", 60), ("Anil Verma", "M", 37),
-    ("Pooja Mehta", "F", 28), ("Sanjay Bose", "M", 51), ("Geeta Pillai", "F", 43),
-    ("Rahul Khanna", "M", 32), ("Nirmala Devi", "F", 65), ("Ajay Malhotra", "M", 48),
-    ("Sushma Patil", "F", 39), ("Vinod Tiwari", "M", 56), ("Radha Krishnamurti", "F", 50),
-    ("Kiran Bhat", "M", 27), ("Asha Pandey", "F", 44), ("Manoj Sinha", "M", 61),
-    ("Usha Kulkarni", "F", 36), ("Ganesh Rao", "M", 53), ("Meera Jain", "F", 42),
-    ("Prakash Nair", "M", 67), ("Savita Mishra", "F", 31), ("Santosh Ghosh", "M", 49),
-    ("Kamla Sharma", "F", 58), ("Dilip Chatterjee", "M", 40), ("Nalini Pillai", "F", 34),
-    ("Balaji Venkat", "M", 46), ("Sarla Gupta", "F", 72), ("Naresh Patel", "M", 38),
-    ("Pushpa Devi", "F", 55), ("Subhash Yadav", "M", 62), ("Manju Singh", "F", 29),
-    ("Hemant Joshi", "M", 44), ("Sonal Shah", "F", 37), ("Rajan Pillai", "M", 59),
-    ("Veena Nambiar", "F", 48), ("Girish Kamath", "M", 33), ("Padma Rao", "F", 66),
-    ("Ashok Desai", "M", 54), ("Chitra Iyer", "F", 41),
+    ("Anita Sharma", "F", 52), ("Vijay Patel", "M", 63)
 ]
 
 REPLY_TEMPLATES = {
