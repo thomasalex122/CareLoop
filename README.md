@@ -1,12 +1,12 @@
 # 🏥 CareLoop — AI Follow-up Agent for Clinics
 
-> **An intelligent post-visit care platform that remembers every patient interaction, automates follow-ups, and gets smarter over time — powered by Cognee's persistent memory and Gemini AI.**
+> **An intelligent post-visit care platform that remembers every patient interaction, automates follow-ups, and gets smarter over time — powered by Cognee's persistent memory and Ollama.**
 
 [![Tech Stack](https://img.shields.io/badge/Next.js_14-black?logo=next.js)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![Cognee](https://img.shields.io/badge/Cognee-Memory_Layer-blueviolet)](https://cognee.ai)
-[![Gemini](https://img.shields.io/badge/Gemini_2.5-Flash_Lite-4285F4?logo=google)](https://ai.google.dev)
+[![Ollama](https://img.shields.io/badge/Ollama-White?logo=ollama&logoColor=black)](https://ollama.com/)
 
 ---
 
@@ -58,7 +58,7 @@ CareLoop sits between the clinic and the patient:
 │                       Backend (FastAPI)                          │
 │  Auth │ Visits │ Follow-ups │ Agent │ Scheduler │ OCR            │
 ├──────────┬──────────────┬───────────────┬───────────────────────┤
-│ PostgreSQL│   Cognee     │  Gemini 2.5   │   APScheduler         │
+│ PostgreSQL│   Cognee     │    Ollama     │   APScheduler         │
 │ (Neon)    │ (Memory)     │  Flash-Lite   │   (In-process)        │
 └──────────┴──────────────┴───────────────┴───────────────────────┘
 ```
@@ -68,7 +68,7 @@ CareLoop sits between the clinic and the patient:
 | Service | Purpose |
 |---|---|
 | **Cognee Cloud** | Persistent knowledge graph per patient. Four verbs: `remember()`, `recall()`, `improve()`, `forget()` |
-| **Gemini 2.5 Flash-Lite** | Vision OCR (prescription photos), sentiment detection, follow-up generation, agent chat, insights |
+| **Ollama** | Vision OCR (prescription photos), sentiment detection, follow-up generation, agent chat, insights |
 | **Neon PostgreSQL** | Async via SQLAlchemy + asyncpg, SSL required |
 | **APScheduler** | `check_and_deliver_followups` every 5 min, `daily_cognee_improve` nightly |
 
@@ -89,9 +89,9 @@ CareLoop/
 │       ├── auth/jwt.py           # JWT + session tokens
 │       ├── models/               # SQLAlchemy ORM (6 models)
 │       ├── schemas/              # Pydantic request/response
-│       ├── routers/              # API endpoints (10 routers)
+│       ├── routers/              # API endpoints (9 routers)
 │       └── services/             # Business logic
-│           ├── agent_service.py  # Gemini AI (OCR, chat, sentiment)
+│           ├── agent_service.py  # Ollama (OCR, chat, sentiment)
 │           ├── cognee_service.py # Cognee memory layer
 │           ├── followup_service.py # Follow-up scheduling
 │           ├── scheduler.py      # APScheduler jobs
@@ -125,7 +125,7 @@ CareLoop/
 - **Python 3.10+** and **Node.js 18+**
 - **PostgreSQL** database (or [Neon](https://neon.tech) free tier)
 - **Cognee Cloud** API key ([cognee.ai](https://cognee.ai))
-- **Gemini API** key ([ai.google.dev](https://ai.google.dev))
+- **Ollama** running locally or a remote endpoint
 
 ### 1. Clone & Configure
 
@@ -135,7 +135,7 @@ cd careloop
 
 # Copy and fill environment variables
 cp .env.example .env
-# Edit .env with your DATABASE_URL, COGNEE_API_KEY, GEMINI_API_KEY, etc.
+# Edit .env with your DATABASE_URL, COGNEE_API_KEY, OLLAMA_HOST, etc.
 ```
 
 ### 2. Backend Setup
@@ -183,7 +183,7 @@ npm run dev
 - **Settings** — Clinic availability configuration with toggle switches
 
 ### 📷 Prescription OCR
-Upload a photo of a handwritten prescription → **Gemini 2.5 Flash-Lite Vision** extracts diagnosis, medications, dosage, instructions, and follow-up date.
+Upload a photo of a handwritten prescription → **Ollama** extracts diagnosis, medications, dosage, instructions, and follow-up date.
 
 ### 🤖 Automated Follow-ups
 | Day | Type | Example |
@@ -194,7 +194,7 @@ Upload a photo of a handwritten prescription → **Gemini 2.5 Flash-Lite Vision*
 | 12 | Appointment | "Your follow-up is in 2 days. Can you make it?" |
 
 ### 😊 Sentiment Detection
-Patient replies are analyzed by Gemini for sentiment (`positive`, `negative`, `neutral`). Negative replies are flagged as alerts for the doctor.
+Patient replies are analyzed by Ollama for sentiment (`positive`, `negative`, `neutral`). Negative replies are flagged as alerts for the doctor.
 
 ### 🕸️ Knowledge Graph
 Each patient has an isolated Cognee dataset. The graph visualizes relationships between patients, diagnoses, medications, tests, and instructions using a force-directed layout.
@@ -218,6 +218,8 @@ Patients can self-book appointments through a 3-step form: select date/time → 
 | `GET` | `/api/patients/{id}/graph` | Cognee knowledge graph data |
 | `POST` | `/api/visits` | Log a visit (multipart form) |
 | `POST` | `/api/visits/extract-prescription` | OCR a prescription image |
+| `GET` | `/api/appointments` | Staff list all appointments |
+| `PUT` | `/api/appointments/{id}` | Staff update appointment status |
 | `GET` | `/api/slots/{date}` | Available booking slots |
 | `POST` | `/api/book` | Book an appointment (public) |
 | `POST` | `/api/patient-view/{token}/verify` | Patient DOB verification |
@@ -236,7 +238,7 @@ Patients can self-book appointments through a 3-step form: select date/time → 
 | Frontend | Next.js 14, React 19, TypeScript, Vanilla CSS |
 | Backend | FastAPI, SQLAlchemy (async), Pydantic v2 |
 | Database | PostgreSQL (Neon), asyncpg |
-| AI / LLM | Gemini 2.5 Flash-Lite (Vision + Text) |
+| AI / LLM | Ollama (Vision + Text) |
 | Memory | Cognee Cloud (persistent knowledge graphs) |
 | Scheduler | APScheduler (in-process) |
 | Auth | JWT (staff), Token + DOB (patients) |

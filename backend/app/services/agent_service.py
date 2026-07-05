@@ -18,10 +18,10 @@ logger = logging.getLogger(__name__)
 
 def _get_client() -> AsyncOpenAI:
     import os
-    # Use Gemini's OpenAI compatible endpoint for 100% stability!
-    api_key = os.environ.get("LLM_API_KEY", "")
+    # Use Local Ollama for everything
+    api_key = os.environ.get("LLM_API_KEY", "ollama")
     return AsyncOpenAI(
-        base_url="https://generativelanguage.googleapis.com/v1beta/openai/", 
+        base_url="http://127.0.0.1:11434/v1", 
         api_key=api_key
     )
 
@@ -61,7 +61,7 @@ Rules:
     
     try:
         response = await client.chat.completions.create(
-            model="gemini-2.5-flash",
+            model="llava",
             messages=[
                 {
                     "role": "user",
@@ -122,7 +122,7 @@ Rules:
 
     try:
         response = await client.chat.completions.create(
-            model="gemini-2.5-flash",
+            model="llama3.2:latest",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0
         )
@@ -169,7 +169,7 @@ Provide a helpful, accurate answer based on the context above."""
 
     try:
         response = await client.chat.completions.create(
-            model="gemini-2.5-flash",
+            model="llama3.2:latest",
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt}
@@ -212,7 +212,7 @@ Write ONLY the message text (no subject line, no extra formatting). Maximum 3-4 
 
     try:
         response = await client.chat.completions.create(
-            model="gemini-2.5-flash",
+            model="llama3.2:latest",
             messages=[{"role": "user", "content": prompt}]
         )
         return response.choices[0].message.content.strip()
@@ -254,7 +254,7 @@ Return 3-5 insights. Return ONLY the JSON array."""
 
     try:
         response = await client.chat.completions.create(
-            model="gemini-2.5-flash",
+            model="llama3.2:latest",
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0
         )
@@ -263,7 +263,7 @@ Return 3-5 insights. Return ONLY the JSON array."""
         match = re.search(r'\{.*\}|\[.*\]', text_out, re.DOTALL)
         if match:
             text_out = match.group(0)
-        return json.loads(text_out)
+        return text_out
     except Exception as e:
         logger.error(f"Insights generation failed: {e}")
         return "[]"

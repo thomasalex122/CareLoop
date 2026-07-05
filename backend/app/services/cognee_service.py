@@ -31,15 +31,7 @@ def _get_cognee():
             from dotenv import load_dotenv
             load_dotenv("../.env", override=True)
             
-            # CRITICAL FIX: The terminal might have cached the old Ollama URL!
-            if "LLM_API_BASE" in os.environ:
-                del os.environ["LLM_API_BASE"]
-            if "LLM_ENDPOINT" in os.environ:
-                del os.environ["LLM_ENDPOINT"]
-            if "EMBEDDING_API_BASE" in os.environ:
-                del os.environ["EMBEDDING_API_BASE"]
-            if "EMBEDDING_ENDPOINT" in os.environ:
-                del os.environ["EMBEDDING_ENDPOINT"]
+            # We need to KEEP the environment variables for Ollama to work properly.
             
             import cognee
             _cognee = cognee

@@ -128,10 +128,16 @@ DIAGNOSES = [
     },
 ]
 
-PATIENT_PROFILES = [
-    ("Ramesh Naik", "M", 58), ("Priya Iyer", "F", 35), ("Suresh Kumar", "M", 45),
-    ("Anita Sharma", "F", 52), ("Vijay Patel", "M", 63)
-]
+FIRST_NAMES_M = ["Ramesh", "Suresh", "Vijay", "Arjun", "Rahul", "Amit", "Raj", "Vikram", "Anil", "Sunil", "Karan", "Ravi", "Manoj", "Ajay", "Sanjay"]
+FIRST_NAMES_F = ["Priya", "Anita", "Neha", "Pooja", "Anjali", "Riya", "Sneha", "Kavita", "Meena", "Geeta", "Seema", "Ritu", "Swati", "Divya", "Kiran"]
+LAST_NAMES = ["Naik", "Iyer", "Kumar", "Sharma", "Patel", "Singh", "Gupta", "Verma", "Reddy", "Rao", "Das", "Jain", "Shah", "Mehta", "Bose"]
+
+PATIENT_PROFILES = []
+for _ in range(50):
+    gender = random.choice(["M", "F"])
+    name = f"{random.choice(FIRST_NAMES_M if gender == 'M' else FIRST_NAMES_F)} {random.choice(LAST_NAMES)}"
+    age = random.randint(20, 80)
+    PATIENT_PROFILES.append((name, gender, age))
 
 REPLY_TEMPLATES = {
     "positive": [
